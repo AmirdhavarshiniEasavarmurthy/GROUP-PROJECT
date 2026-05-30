@@ -1,0 +1,441 @@
+{% extends "base.html" %}
+
+{% block title %}Dashboard{% endblock %}
+
+{% block content %}
+<div class="row mb-4">
+    <div class="col-12">
+        <div class="card">
+            <div class="card-body">
+                <h2 class="card-title">
+                    <i class="fas fa-user me-2"></i>Welcome, {{ user.name }}!
+                </h2>
+                <div class="row mt-3">
+                    <div class="col-md-3">
+                        <div class="card bg-light">
+                            <div class="card-body text-center">
+                                <h6 class="text-muted">Card Number</h6>
+                                <h4 class="fw-bold">{{ user.card_number }}</h4>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-md-3">
+                        <div class="card bg-light">
+                            <div class="card-body text-center">
+                                <h6 class="text-muted">Card Type</h6>
+                                <h4 class="fw-bold">{{ user.card_type }}</h4>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-md-3">
+                        <div class="card bg-light">
+                            <div class="card-body text-center">
+                                <h6 class="text-muted">Family Members</h6>
+                                <h4 class="fw-bold">{{ family|length + 1 }}</h4>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-md-3">
+                        <div class="card bg-light">
+                            <div class="card-body text-center">
+                                <h6 class="text-muted">Status</h6>
+                                <span class="badge bg-success fs-6">Active</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row">
+    <!-- Main Content -->
+    <div class="col-lg-8">
+        <!-- HIGHLIGHTED NOTIFICATION SECTION -->
+        <div class="card mb-4 border-warning">
+            <div class="card-header bg-warning text-dark">
+                <div class="d-flex justify-content-between align-items-center">
+                    <h5 class="mb-0">
+                        <i class="fas fa-bell me-2"></i>Important Notification
+                        {% if unread_count > 0 %}
+                            <span class="badge bg-danger ms-2">{{ unread_count }} new</span>
+                        {% endif %}
+                    </h5>
+                    <a href="{{ url_for('notifications') }}" class="btn btn-sm btn-outline-dark">
+                        <i class="fas fa-external-link-alt me-1"></i>View All
+                    </a>
+                </div>
+            </div>
+            <div class="card-body">
+                {% if recent_notifications %}
+                    {% set latest_notification = recent_notifications[0] %}
+                    <div class="alert alert-warning alert-highlight mb-0">
+                        <div class="d-flex">
+                            <div class="flex-shrink-0">
+                                {% if latest_notification.type == 'offer' %}
+                                    <i class="fas fa-gift fa-2x text-danger"></i>
+                                {% elif latest_notification.type == 'reminder' %}
+                                    <i class="fas fa-clock fa-2x text-primary"></i>
+                                {% elif latest_notification.type == 'alert' %}
+                                    <i class="fas fa-exclamation-triangle fa-2x text-danger"></i>
+                                {% elif latest_notification.type == 'scheme' %}
+                                    <i class="fas fa-file-alt fa-2x text-success"></i>
+                                {% else %}
+                                    <i class="fas fa-bell fa-2x text-info"></i>
+                                {% endif %}
+                            </div>
+                            <div class="flex-grow-1 ms-3">
+                                <div class="d-flex justify-content-between align-items-start">
+                                    <h5 class="alert-heading mb-1">
+                                        {{ latest_notification.title }}
+                                        {% if latest_notification.important %}
+                                            <i class="fas fa-star text-warning ms-1"></i>
+                                        {% endif %}
+                                        {% if not latest_notification.read %}
+                                            <span class="badge bg-danger ms-2">NEW</span>
+                                        {% endif %}
+                                    </h5>
+                                    <small class="text-muted">{{ latest_notification.date }}</small>
+                                </div>
+                                <p class="mb-2">{{ latest_notification.message }}</p>
+                                <div class="d-flex justify-content-between align-items-center">
+                                    <span class="badge bg-{{ user.card_color }}">
+                                        <i class="fas fa-tag me-1"></i>{{ latest_notification.type|title }}
+                                    </span>
+                                    <div>
+                                        <button class="btn btn-sm btn-outline-warning mark-read-btn" 
+                                                data-id="{{ latest_notification.id }}">
+                                            <i class="fas fa-check me-1"></i>Mark as Read
+                                        </button>
+                                        <a href="{{ url_for('notifications') }}" class="btn btn-sm btn-warning ms-2">
+                                            <i class="fas fa-comment-alt me-1"></i>View Details
+                                        </a>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                {% else %}
+                    <div class="text-center py-4">
+                        <i class="fas fa-bell-slash fa-3x text-muted mb-3"></i>
+                        <h5 class="text-muted">No New Notifications</h5>
+                        <p class="text-muted">You're all caught up!</p>
+                    </div>
+                {% endif %}
+            </div>
+        </div>
+        
+        <!-- Today's Availability -->
+        <div class="card mb-4">
+            <div class="card-header bg-info text-white">
+                <h5 class="mb-0"><i class="fas fa-shopping-basket me-2"></i>Today's Stock Availability</h5>
+            </div>
+            <div class="card-body">
+                <div class="table-responsive">
+                    <table class="table table-hover">
+                        <thead>
+                            <tr>
+                                <th>Item</th>
+                                <th>Price (₹/kg)</th>
+                                <th>Available</th>
+                                <th>Status</th>
+                                <th>Action</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for item in availability %}
+                            <tr>
+                                <td>
+                                    <strong>{{ item.item_name }}</strong>
+                                    {% if item.item_name == 'Rice' %}
+                                        <i class="fas fa-seedling text-success ms-2"></i>
+                                    {% elif item.item_name == 'Wheat' %}
+                                        <i class="fas fa-bread-slice text-warning ms-2"></i>
+                                    {% elif item.item_name == 'Sugar' %}
+                                        <i class="fas fa-cube text-danger ms-2"></i>
+                                    {% else %}
+                                        <i class="fas fa-gas-pump text-primary ms-2"></i>
+                                    {% endif %}
+                                </td>
+                                <td>₹{{ item.price }}</td>
+                                <td>{{ item.available_quantity }} {{ item.unit }}</td>
+                                <td>
+                                    {% if item.available_quantity > 100 %}
+                                        <span class="badge bg-success">In Stock</span>
+                                    {% elif item.available_quantity > 0 %}
+                                        <span class="badge bg-warning">Low Stock</span>
+                                    {% else %}
+                                        <span class="badge bg-danger">Out of Stock</span>
+                                    {% endif %}
+                                </td>
+                                <td>
+                                    <a href="{{ url_for('purchase') }}" class="btn btn-sm btn-primary">
+                                        <i class="fas fa-cart-plus"></i> Purchase
+                                    </a>
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Monthly Quota -->
+        <div class="card">
+            <div class="card-header bg-primary text-white">
+                <h5 class="mb-0"><i class="fas fa-chart-pie me-2"></i>Monthly Quota ({{ user.card_type }})</h5>
+            </div>
+            <div class="card-body">
+                <div class="row text-center">
+                    <div class="col-md-3 mb-3">
+                        <div class="card border-primary">
+                            <div class="card-body">
+                                <h6 class="text-muted">Rice</h6>
+                                <h3 class="text-primary">{{ quota.rice_quota }} kg</h3>
+                                <div class="progress mt-2" style="height: 8px;">
+                                    <div class="progress-bar bg-primary" style="width: 65%"></div>
+                                </div>
+                                <small class="text-muted">65% used</small>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-md-3 mb-3">
+                        <div class="card border-success">
+                            <div class="card-body">
+                                <h6 class="text-muted">Wheat</h6>
+                                <h3 class="text-success">{{ quota.wheat_quota }} kg</h3>
+                                <div class="progress mt-2" style="height: 8px;">
+                                    <div class="progress-bar bg-success" style="width: 40%"></div>
+                                </div>
+                                <small class="text-muted">40% used</small>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-md-3 mb-3">
+                        <div class="card border-warning">
+                            <div class="card-body">
+                                <h6 class="text-muted">Sugar</h6>
+                                <h3 class="text-warning">{{ quota.sugar_quota }} kg</h3>
+                                <div class="progress mt-2" style="height: 8px;">
+                                    <div class="progress-bar bg-warning" style="width: 20%"></div>
+                                </div>
+                                <small class="text-muted">20% used</small>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-md-3 mb-3">
+                        <div class="card border-info">
+                            <div class="card-body">
+                                <h6 class="text-muted">Kerosene</h6>
+                                <h3 class="text-info">{{ quota.kerosene_quota }} L</h3>
+                                <div class="progress mt-2" style="height: 8px;">
+                                    <div class="progress-bar bg-info" style="width: 30%"></div>
+                                </div>
+                                <small class="text-muted">30% used</small>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Sidebar -->
+    <div class="col-lg-4">
+        <!-- Quick Actions -->
+        <div class="card mb-4">
+            <div class="card-header bg-success text-white">
+                <h5 class="mb-0"><i class="fas fa-bolt me-2"></i>Quick Actions</h5>
+            </div>
+            <div class="card-body">
+                <div class="d-grid gap-2">
+                    <a href="{{ url_for('purchase') }}" class="btn btn-outline-success">
+                        <i class="fas fa-shopping-cart me-2"></i>Make Purchase
+                    </a>
+                    <a href="{{ url_for('complaint') }}" class="btn btn-outline-warning">
+                        <i class="fas fa-exclamation-triangle me-2"></i>File Complaint
+                    </a>
+                    <a href="{{ url_for('history') }}" class="btn btn-outline-primary">
+                        <i class="fas fa-history me-2"></i>View History
+                    </a>
+                    <a href="{{ url_for('print_card') }}" class="btn btn-outline-info">
+                        <i class="fas fa-print me-2"></i>Print Details
+                    </a>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Family Members -->
+        <div class="card mb-4">
+            <div class="card-header bg-info text-white">
+                <h5 class="mb-0"><i class="fas fa-users me-2"></i>Family Members</h5>
+            </div>
+            <div class="card-body">
+                <div class="list-group">
+                    <div class="list-group-item">
+                        <div class="d-flex align-items-center">
+                            <div class="avatar-circle-sm bg-primary text-white me-3">
+                                <i class="fas fa-crown"></i>
+                            </div>
+                            <div>
+                                <strong>{{ card_holder.name }}</strong>
+                                <div class="small text-muted">{{ card_holder.relation }} • {{ card_holder.age }} years</div>
+                            </div>
+                        </div>
+                    </div>
+                    {% for member in family %}
+                    <div class="list-group-item">
+                        <div class="d-flex align-items-center">
+                            <div class="avatar-circle-sm bg-secondary text-white me-3">
+                                {% if member.relation == 'Wife' %}
+                                    <i class="fas fa-female"></i>
+                                {% elif member.relation == 'Son' %}
+                                    <i class="fas fa-male"></i>
+                                {% elif member.relation == 'Daughter' %}
+                                    <i class="fas fa-female"></i>
+                                {% else %}
+                                    <i class="fas fa-user"></i>
+                                {% endif %}
+                            </div>
+                            <div>
+                                <strong>{{ member.name }}</strong>
+                                <div class="small text-muted">{{ member.relation }} • {{ member.age }} years</div>
+                            </div>
+                        </div>
+                    </div>
+                    {% endfor %}
+                </div>
+                <a href="{{ url_for('family') }}" class="btn btn-sm btn-outline-info mt-3 w-100">
+                    <i class="fas fa-external-link-alt me-2"></i>View Full Family Details
+                </a>
+            </div>
+        </div>
+        
+        <!-- Upcoming Offers -->
+        <div class="card">
+            <div class="card-header bg-danger text-white">
+                <h5 class="mb-0"><i class="fas fa-gift me-2"></i>Special Offers</h5>
+            </div>
+            <div class="card-body">
+                <div class="alert alert-danger">
+                    <h6><i class="fas fa-star me-2"></i>Festival Season Offer!</h6>
+                    <p class="mb-2">Extra 2kg sugar for Diwali celebrations</p>
+                    <div class="small">
+                        <i class="fas fa-calendar me-1"></i>
+                        Valid until: 25th November 2024
+                    </div>
+                </div>
+                <div class="alert alert-success">
+                    <h6><i class="fas fa-percentage me-2"></i>New Scheme Launched</h6>
+                    <p class="mb-2">Additional subsidy for {{ user.card_type }} card holders</p>
+                    <a href="#" class="btn btn-sm btn-outline-success">
+                        Check Eligibility
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_css %}
+<style>
+.alert-highlight {
+    border-left: 4px solid #ffc107;
+    background-color: #fff8e1;
+}
+
+.avatar-circle-sm {
+    width: 40px;
+    height: 40px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1rem;
+}
+
+.card.border-warning {
+    border: 2px solid #ffc107 !important;
+    box-shadow: 0 0 15px rgba(255, 193, 7, 0.2);
+}
+
+.badge.bg-danger {
+    animation: pulse 2s infinite;
+}
+
+@keyframes pulse {
+    0% { opacity: 1; }
+    50% { opacity: 0.7; }
+    100% { opacity: 1; }
+}
+
+.progress {
+    background-color: #e9ecef;
+    border-radius: 4px;
+}
+
+.progress-bar {
+    border-radius: 4px;
+}
+
+.list-group-item {
+    border: none;
+    border-bottom: 1px solid #eee;
+    padding: 12px 0;
+}
+
+.list-group-item:last-child {
+    border-bottom: none;
+}
+</style>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+$(document).ready(function() {
+    // Mark notification as read
+    $('.mark-read-btn').click(function() {
+        const notificationId = $(this).data('id');
+        const button = $(this);
+        
+        $.ajax({
+            url: `/notifications/mark_read/${notificationId}`,
+            method: 'POST',
+            success: function(response) {
+                if (response.success) {
+                    // Update button
+                    button.removeClass('btn-outline-warning').addClass('btn-outline-secondary');
+                    button.html('<i class="fas fa-check-double me-1"></i>Marked Read');
+                    button.prop('disabled', true);
+                    
+                    // Remove NEW badge
+                    $('.badge.bg-danger').remove();
+                    
+                    // Update notification count in navbar
+                    updateNotificationCount();
+                }
+            }
+        });
+    });
+    
+    // Update notification count in navbar
+    function updateNotificationCount() {
+        $.ajax({
+            url: '/notifications/count',
+            method: 'GET',
+            success: function(response) {
+                const navbarBadge = $('#notificationBadge');
+                if (response.count > 0) {
+                    navbarBadge.text(response.count).show();
+                } else {
+                    navbarBadge.hide();
+                }
+            }
+        });
+    }
+});
+</script>
+{% endblock %}

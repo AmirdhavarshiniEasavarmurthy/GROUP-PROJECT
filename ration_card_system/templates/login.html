@@ -1,0 +1,46 @@
+{% extends "base.html" %}
+
+{% block title %}Login{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-md-6">
+        <div class="card shadow">
+            <div class="card-header bg-primary text-white">
+                <h4 class="mb-0"><i class="fas fa-sign-in-alt me-2"></i>Ration Card Login</h4>
+            </div>
+            <div class="card-body">
+                <form method="POST" action="{{ url_for('login') }}">
+                    <div class="mb-3">
+                        <label for="card_number" class="form-label">
+                            <i class="fas fa-address-card me-2"></i>Ration Card Number
+                        </label>
+                        <input type="text" class="form-control" id="card_number" name="card_number" 
+                               placeholder="Enter your ration card number" required
+                               value="RC2024001">
+                        <small class="form-text text-muted">Demo: RC2024001, RC2024002, RC2024003, RC2024004 or ADMIN001</small>
+                    </div>
+                  
+                    
+                    <div class="d-grid gap-2">
+                        <button type="submit" class="btn btn-primary btn-lg">
+                            <i class="fas fa-sign-in-alt me-2"></i>Login to System
+                        </button>
+                    </div>
+                </form>
+                
+                <hr class="my-4">
+                
+                <div class="alert alert-info">
+                    <h6><i class="fas fa-info-circle me-2"></i>System Information:</h6>
+                    <ul class="mb-0">
+                        <li>No password required for demo</li>
+                        <li>OTP verification simulated</li>
+                        <li>Try different card numbers for different roles</li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
